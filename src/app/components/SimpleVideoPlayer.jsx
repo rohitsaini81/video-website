@@ -1,167 +1,77 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AiOutlineLoading3Quarters, AiOutlineSound } from "react-icons/ai";
-import { CiPlay1, CiPause1, CiSettings } from "react-icons/ci";
+import { CiPause1, CiPlay1 } from "react-icons/ci";
 import { FaVolumeMute } from "react-icons/fa";
 import { BsFullscreen, BsFullscreenExit } from "react-icons/bs";
-import { Video_Uri } from "../layout";
 
-const VideoPlayer = ({ publicId, poster }) => {
+const formatTime = (seconds) => {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, "0")}`;
+};
+
+export default function VideoPlayer({ publicId, poster }) {
   const videoRef = useRef(null);
   const playerRef = useRef(null);
-  const controlsRef = useRef(null);
-
+  const lastVolumeRef = useRef(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(1);
-  const [progress, setProgress] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [buffering, setBuffering] = useState(false);
+  const [error, setError] = useState(false);
 
-  const altImage = "/dance.gif";
-  const uri = "https://www.stream.xxxvideoss.site";
-  const posterImage =
-    poster === "false" || poster === false
-      ? altImage
-      : `${uri}/files/${poster.split("/").pop()}`;
-
-  // Keyboard space to toggle play/pause
-  useEffect(() => {
-    const handleKeyPress = (e) => {
-      if (e.code === "Space") {
-        e.preventDefault();
-        handleTogglePlay();
-      }
-    };
-    window.addEventListener("keydown", handleKeyPress);
-    return () => window.removeEventListener("keydown", handleKeyPress);
-  }, []);
-
-  // Video events: progress, buffering
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-
-    const updateProgress = () => setProgress(video.currentTime / video.duration);
-    const handleBuffering = () => setBuffering(video.readyState < 3);
-    const handlePlaying = () => setBuffering(false);
-
-    video.addEventListener("timeupdate", updateProgress);
-    video.addEventListener("waiting", handleBuffering);
-    video.addEventListener("playing", handlePlaying);
-
-    return () => {
-      video.removeEventListener("timeupdate", updateProgress);
-      video.removeEventListener("waiting", handleBuffering);
-      video.removeEventListener("playing", handlePlaying);
+    const sync = () => {
+      setIsPlaying(!video.paused); setIsMuted(video.muted || video.volume === 0);
+      setCurrentTime(video.currentTime || 0); setDuration(Number.isFinite(video.duration) ? video.duration : 0);
     };
-  }, []);
+    const onWaiting = () => setBuffering(true);
+    const onPlaying = () => { setBuffering(false); setError(false); };
+    const onError = () => { setBuffering(false); setError(true); };
+    ["loadedmetadata", "timeupdate", "play", "pause", "volumechange"].forEach((e) => video.addEventListener(e, sync));
+    video.addEventListener("waiting", onWaiting); video.addEventListener("playing", onPlaying); video.addEventListener("error", onError);
+    return () => {
+      ["loadedmetadata", "timeupdate", "play", "pause", "volumechange"].forEach((e) => video.removeEventListener(e, sync));
+      video.removeEventListener("waiting", onWaiting); video.removeEventListener("playing", onPlaying); video.removeEventListener("error", onError);
+    };
+  }, [publicId]);
 
-  const handleTogglePlay = () => {
-    if (!videoRef.current) return;
-    if (videoRef.current.paused) {
-      videoRef.current.play();
-      setIsPlaying(true);
-    } else {
-      videoRef.current.pause();
-      setIsPlaying(false);
-    }
+  const togglePlay = async () => {
+    const video = videoRef.current; if (!video) return;
+    if (video.paused) { try { await video.play(); } catch { setError(true); } } else video.pause();
   };
-
-  const handleFullScreen = () => {
-    if (!playerRef.current) return;
-    if (document.fullscreenElement) {
-      document.exitFullscreen();
-      setIsFullScreen(false);
-    } else {
-      playerRef.current.requestFullscreen();
-      setIsFullScreen(true);
-    }
-  };
-
-  const handleVolumeChange = (e) => {
-    const newVolume = Math.min(1, Math.max(0, parseFloat(e.target.value)));
-    setVolume(newVolume);
-    if (videoRef.current) {
-      videoRef.current.volume = newVolume;
-      videoRef.current.muted = newVolume === 0;
-      setIsMuted(newVolume === 0);
-    }
-  };
-
-  const handleProgressChange = (e) => {
-    if (!videoRef.current) return;
-    const newProgress = parseFloat(e.target.value);
-    setProgress(newProgress);
-    videoRef.current.currentTime = videoRef.current.duration * newProgress;
-  };
-
   const toggleMute = () => {
-    if (!videoRef.current) return;
-    const newMuteState = !isMuted;
-    videoRef.current.muted = newMuteState;
-    setIsMuted(newMuteState);
-    setVolume(newMuteState ? 0 : videoRef.current.volume);
+    const video = videoRef.current; if (!video) return;
+    if (video.muted || video.volume === 0) { const next = lastVolumeRef.current || 0.7; video.muted = false; video.volume = next; setVolume(next); }
+    else { lastVolumeRef.current = video.volume; video.muted = true; }
   };
+  const toggleFullScreen = async () => {
+    if (!playerRef.current) return;
+    if (document.fullscreenElement) await document.exitFullscreen(); else await playerRef.current.requestFullscreen?.();
+  };
+  const seek = (event) => { const next = Number(event.target.value); if (videoRef.current && duration) videoRef.current.currentTime = next; setCurrentTime(next); };
+  const changeVolume = (event) => { const next = Number(event.target.value); const video = videoRef.current; if (!video) return; video.volume = next; video.muted = next === 0; if (next > 0) lastVolumeRef.current = next; setVolume(next); };
 
-  return (
-    <div ref={playerRef} className="video-player w-full relative bg-black">
-      <video ref={videoRef} className="w-full" src={publicId} poster={posterImage} />
+  useEffect(() => {
+    const onKeyDown = (event) => { if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return; if (event.code === "Space") { event.preventDefault(); togglePlay(); } if (event.key.toLowerCase() === "m") toggleMute(); if (event.key.toLowerCase() === "f") toggleFullScreen(); };
+    const onFullscreenChange = () => setIsFullScreen(document.fullscreenElement === playerRef.current);
+    window.addEventListener("keydown", onKeyDown); document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => { window.removeEventListener("keydown", onKeyDown); document.removeEventListener("fullscreenchange", onFullscreenChange); };
+  });
 
-      <div className="h-25 w-full p-2 bg-opacity-50 bg-gray-900 flex flex-col">
-        {/* Progress Bar */}
-        <div className="progress flex items-center w-full">
-          <span className="text-white text-sm mr-2">
-            {buffering && <AiOutlineLoading3Quarters className="animate-spin inline-block mr-1" />}
-            {Math.floor((progress * (videoRef.current?.duration || 0)) / 60) || 0}:
-            {Math.floor((progress * (videoRef.current?.duration || 0)) % 60) || 0}
-          </span>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={progress}
-            onChange={handleProgressChange}
-            className="w-full h-1 bg-gray-400 cursor-pointer"
-          />
-        </div>
-
-        {/* Controls */}
-        <div ref={controlsRef} className="controls flex items-center justify-between mt-2">
-          <div className="flex items-center">
-            <button onClick={handleTogglePlay} className="p-2">
-              {isPlaying ? <CiPause1 size={20} /> : <CiPlay1 size={20} />}
-            </button>
-
-            <button onClick={toggleMute} className="p-2">
-              {isMuted ? <FaVolumeMute size={20} /> : <AiOutlineSound size={20} />}
-            </button>
-
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={volume}
-              onChange={handleVolumeChange}
-              className="w-16 h-1 cursor-pointer"
-            />
-          </div>
-
-          <div className="flex items-center">
-            <button onClick={handleFullScreen} className="p-2">
-              {isFullScreen ? <BsFullscreenExit size={20} /> : <BsFullscreen size={20} />}
-            </button>
-            <button className="p-2">
-              <CiSettings size={20} />
-            </button>
-          </div>
-        </div>
-      </div>
+  const posterImage = poster && poster !== "false" && poster !== false ? poster : "/dance.gif";
+  return <div ref={playerRef} className="video-player" role="region" aria-label="Video player">
+    <video ref={videoRef} className="video-player-media" src={publicId} poster={posterImage} playsInline preload="metadata" onClick={togglePlay} />
+    <div className="video-player-controls">
+      <div className="video-progress-row"><span>{buffering && <AiOutlineLoading3Quarters className="spin" />} {formatTime(currentTime)}</span><input aria-label="Seek video" type="range" min="0" max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} onChange={seek} disabled={!duration} /><span>{formatTime(duration)}</span></div>
+      {error && <p className="video-player-error">This video could not be loaded. Please try again later.</p>}
+      <div className="video-controls-row"><div className="video-control-group"><button type="button" onClick={togglePlay} aria-label={isPlaying ? "Pause video" : "Play video"}>{isPlaying ? <CiPause1 /> : <CiPlay1 />}</button><button type="button" onClick={toggleMute} aria-label={isMuted ? "Unmute video" : "Mute video"}>{isMuted ? <FaVolumeMute /> : <AiOutlineSound />}</button><input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={isMuted ? 0 : volume} onChange={changeVolume} /></div><button type="button" onClick={toggleFullScreen} aria-label={isFullScreen ? "Exit fullscreen" : "Enter fullscreen"}>{isFullScreen ? <BsFullscreenExit /> : <BsFullscreen />}</button></div>
     </div>
-  );
-};
-
-export default VideoPlayer;
+  </div>;
+}

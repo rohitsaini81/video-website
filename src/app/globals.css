@@ -111,16 +111,30 @@ button:hover {
 }
 
 
-.video-player {
-  width: 100%;
-  height: 100%;
-  background-color: black;
-  color: white;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
+.video-player { width: 100%; background: #050505; color: white; overflow: hidden; border-radius: 14px; }
+.video-player-media { display: block; width: 100%; max-height: 70vh; background: #050505; cursor: pointer; }
+.video-player-controls { padding: 12px 16px 14px; background: linear-gradient(180deg, #17131d, #0d0b12); }
+.video-progress-row, .video-controls-row, .video-control-group { display: flex; align-items: center; gap: 10px; }
+.video-progress-row { font-size: 12px; color: #c9bfce; }
+.video-progress-row input { flex: 1; accent-color: #e879f9; }
+.video-controls-row { justify-content: space-between; margin-top: 8px; }
+.video-controls-row button { display: grid; place-items: center; padding: 7px; border-radius: 8px; color: white; background: transparent; }
+.video-controls-row button:hover { background: #3b2543; }
+.video-control-group input { width: 78px; accent-color: #e879f9; }
+.video-controls-row svg { width: 20px; height: 20px; }
+.video-player-error { margin: 8px 0 0; color: #fda4af; font-size: 13px; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.watch-page { min-height: 100vh; padding: 56px 20px 80px; background: radial-gradient(circle at 50% 0%, #291735, #0d0b12 55%); color: white; }
+.watch-heading, .watch-card { width: min(920px, 100%); margin: 0 auto; }
+.watch-heading { margin-bottom: 22px; }
+.watch-heading h1 { margin: 4px 0 0; font-size: clamp(24px, 4vw, 40px); }
+.eyebrow { color: #e879f9; font-size: 11px; letter-spacing: .2em; font-weight: 700; }
+.watch-card { padding: 16px; border: 1px solid #3f2a4b; border-radius: 18px; background: rgba(25, 18, 31, .92); box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+.video-meta { padding: 18px 2px 8px; }.video-title { font-size: 20px; font-weight: 700; }.video-detail { color: #a99eaf; font-size: 14px; }
+.tag-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 2px 20px; }.tag { padding: 5px 10px; border-radius: 999px; color: #f0abfc; background: #3a1f46; font-size: 12px; }
+.download-button { display: inline-flex; padding: 11px 17px; border-radius: 10px; background: #d946ef; color: white; font-weight: 700; }.download-button:hover { color: white; background: #c026d3; }
+.empty-state { min-height: 70vh; display: grid; place-items: center; color: #a99eaf; }
 
 .video-player-full-screen {
   width: 100vw;

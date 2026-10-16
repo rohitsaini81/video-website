@@ -27,7 +27,7 @@ export default async function Download({ params }) {
     <main className="flex flex-col items-center p-6 min-h-screen bg-gray-900 text-white">
       <div className="w-full max-w-3xl bg-gray-800 p-4 rounded-lg shadow-lg">
         <h1 className="text-xl font-bold text-center mb-4">{video_data.title}</h1>
-        <video controls className="w-full rounded-lg shadow-md">
+        <video controls playsInline preload="metadata" className="w-full rounded-lg shadow-md">
           <source src={video} type="video/mp4" />
           Your browser does not support the video tag.
         </video>
@@ -35,10 +35,10 @@ export default async function Download({ params }) {
           <p className="text-gray-400">Duration: {video_data.duration}</p>
           <div className="mt-2">
             <span className="font-semibold">Tags: </span>
-            {video_data.tagsList.map((tag, index) => (
+            {(video_data.tagsList || []).map((tag, index) => (
               <span key={index} className="text-green-400">
                 {tag}
-                {index !== video_data.tagsList.length - 1 && ", "}
+                {index !== (video_data.tagsList || []).length - 1 && ", "}
               </span>
             ))}
           </div>
