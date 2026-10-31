@@ -13,8 +13,9 @@ let videos = [];
   let error = null;
 
   try {
-    videos = await findVideos(query);
-    if (!videos || videos.length === 0) {
+    const result = await findVideos(query);
+    videos = Array.isArray(result) ? result : [];
+    if (videos.length === 0) {
       error = "No videos found.";
     }
   } catch (err) {

@@ -1,76 +1,88 @@
-// src/app/api/hello/route.js
+import { createClient } from "@supabase/supabase-js";
 
-// Create a model (maps to a MongoDB collection)
+function getSupabaseClient() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_KEY;
 
-import { createClient } from '@supabase/supabase-js';
-import dotenv from "dotenv";
-dotenv.config();
+  if (!url || !key) {
+    const missing = [!url && "SUPABASE_URL", !key && "SUPABASE_KEY"].filter(Boolean);
+    throw new Error(`Missing required Supabase environment variable(s): ${missing.join(", ")}`);
+  }
 
-// Load from environment variables (recommended)
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_KEY = process.env.SUPABASE_KEY;
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+  return createClient(url, key);
+}
 
-let isConnected = false;
+function logQueryError(operation, error) {
+  const status = error?.status ?? error?.statusCode ?? "unknown";
+  const code = error?.code ?? "unknown";
+  const message = error?.message ?? String(error);
+  const authFailure = status === 401 || status === 403 || code === "42501";
+  const category = authFailure ? "authentication/permission" : "database query";
+  console.error(`[Supabase] ${operation} ${category} failure (status: ${status}, code: ${code}): ${message}`);
+}
 
-
-
+function logRequestError(operation, error) {
+  const message = error instanceof Error ? error.message : String(error);
+  const category = message.startsWith("Missing required Supabase environment")
+    ? "configuration"
+    : "connection";
+  console.error(`[Supabase] ${operation} ${category} failure: ${message}`);
+}
 
 export async function fetchVideos() {
   try {
-    
-    const { data, error } = await supabase.from("videos").select("*");
-    console.log("Fetched users:", data);
+    const { data, error, status } = await getSupabaseClient().from("videos").select("*");
+    if (error) {
+      logQueryError("Fetching videos", { ...error, status: error.status ?? status });
+      return [];
+    }
+    if (!Array.isArray(data)) {
+      console.error(`[Supabase] Fetching videos returned unexpected data (status: ${status}, expected an array)`);
+      return [];
+    }
+    console.info(`[Supabase] Fetched ${data.length} videos (status: ${status})`);
     return data;
   } catch (error) {
-    console.error("Error fetching data:", error);
+    logRequestError("Fetching videos", error);
     return [];
   }
-};
-
+}
 
 export async function findVideos(query) {
   try {
-
-     const { data: videos, error } = await supabase
-  .from("videos")
-  .select("*")
-  .or(`title.ilike.%${query}%,description.ilike.%${query}%`);
-
-    return videos;
+    const { data, error, status } = await getSupabaseClient()
+      .from("videos")
+      .select("*")
+      .or(`title.ilike.%${query}%,description.ilike.%${query}%`);
+    if (error) {
+      logQueryError("Searching videos", { ...error, status: error.status ?? status });
+      return [];
+    }
+    if (!Array.isArray(data)) {
+      console.error(`[Supabase] Searching videos returned unexpected data (status: ${status}, expected an array)`);
+      return [];
+    }
+    return data;
   } catch (error) {
-    console.error("Error fetching data:", error);
+    logRequestError("Searching videos", error);
     return [];
   }
-};
-
-
-
-
-
-/**
- * Fetch a single video by title or description (case-insensitive)
- * @param {string} query - search string
- * @returns {Promise<Object|null>} video document
- */
-
-
-export async function fetchVideoByQuery(query) {
-
-  // Search title or description (case-insensitive)
-  const video = await supabase.from("videos").select("*").eq("title", query);
-  return video; // returns a single document or null
 }
 
-
-
-// export async function GET() {
-//   // const ok = await fetchd();
-//   const ok = await fetchm();
-//   return Response.json(ok)
-// }
-
-// export async function POST(req) {
-//   const data = await req.json()
-//   return Response.json({ received: data })
-// }
+export async function fetchVideoByQuery(query) {
+  try {
+    const result = await getSupabaseClient().from("videos").select("*").eq("title", query);
+    if (result.error) {
+      logQueryError("Fetching video by title", { ...result.error, status: result.error.status ?? result.status });
+      return { data: [], error: result.error, status: result.status };
+    }
+    if (!Array.isArray(result.data)) {
+      console.error(`[Supabase] Fetching video by title returned unexpected data (status: ${result.status}, expected an array)`);
+      return { ...result, data: [] };
+    }
+    return result;
+  } catch (error) {
+    logRequestError("Fetching video by title", error);
+    return { data: [], error, status: 0 };
+  }
+}

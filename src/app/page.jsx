@@ -1,21 +1,18 @@
 import Card from "./components/Card.jsx";
 import Head from "next/head";
 import { fetchVideos } from "./api/video/fetchVideos.js";
+
+// The homepage reads live data from Supabase and should fetch it at request time.
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   let videos = [];
- const uri = "https://www.stream.xxxvideoss.site/api/stream/videos/page/1";
-  // const uri = `http://127.0.0.1:3000/api/stream/videos/page/1`;
-
   try {
-
-    const data = await fetchVideos(); // fetch from DB directly (server)
-    // const response = await fetch(uri, { cache: "no-store" });
-    console.log("Response:");
-
-    videos=data.length>0?data:null;
+    const data = await fetchVideos();
+    videos = Array.isArray(data) ? data : [];
     // Filter videos with valid images
     videos = videos.filter(
-      (video) => video.image !== "false" && video.image !== false
+      (video) => video && video.image !== "false" && video.image !== false
     );
 
     //console.log("Videos size:", videos);
