@@ -1,28 +1,51 @@
-
-
+import { fetchVideosByTag } from "@/app/api/video/fetchVideos.js";
+import { STREAM_API_URI } from "@/lib/media.js";
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
-  const query = searchParams.toString(); // Get all query parameters as a string
-  // console.log("query : ",query)
-  const externalUrl = `https://www.stream.xxxvideoss.site/api/stream/category?${query}`;
-    // const externalUrl = `http://localhost:3000/api/stream/category?${query}`;
-  // console.log("externalUrl : ",externalUrl)
+  const tag = searchParams.get("tag")?.trim() || "";
+  const query = searchParams.toString();
+  const externalUrl = `${STREAM_API_URI}/api/stream/category?${query}`;
 
+  // Try external API first, fall back to database tag matching if unavailable
   try {
-    const response = await fetch(externalUrl);
-    const data = await response.json();
-    
-    return new Response(JSON.stringify(data), {
-      headers: {
-        "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*", // Allow frontend to access it
-      },
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const response = await fetch(externalUrl, {
+      signal: controller.signal,
+      cache: "no-store",
     });
-  } catch (error) {
-    return new Response(JSON.stringify({ error: "Failed to fetch data" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    clearTimeout(timeout);
+
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data) && data.length > 0) {
+        return Response.json(data, {
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+    }
+  } catch {
+    // Fall through to database fallback
   }
+
+  if (tag) {
+    try {
+      const dbVideos = await fetchVideosByTag(tag);
+      return Response.json(dbVideos, {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      });
+    } catch {
+      // Fall through to error response
+    }
+  }
+
+  return Response.json(
+    { error: "Failed to fetch category videos" },
+    { status: 502 }
+  );
 }

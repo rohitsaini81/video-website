@@ -1,98 +1,111 @@
-// src/app/watch/[slug]/page.jsx
-import Head from "next/head";
 import Link from "next/link";
-import VideoPlayer from "@/app/components/SimpleVideoPlayer";
-import { Video_Uri } from "@/app/layout";
-import { fetchVideoByQuery } from "@/app/api/video/fetchVideos.js"; // server-side fetch
+import { FiFilm, FiHome } from "react-icons/fi";
+import WatchExperience from "@/app/components/WatchExperience";
+import {
+  fetchVideoByQuery,
+  fetchRelatedVideos,
+} from "@/app/api/video/fetchVideos.js";
+import {
+  resolvePosterUrl,
+  resolveVideoUrl,
+  safeDecodeURIComponent,
+} from "@/lib/media";
 
-// This is a Server Component by default
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }) {
+  const { slug = "" } = (await params) || {};
+  const query = safeDecodeURIComponent(slug);
+
+  try {
+    const video = await fetchVideoByQuery(query);
+    if (video) {
+      return {
+        title: video.title || "Watch Video",
+        description: video.description || `Watch ${video.title}`,
+      };
+    }
+  } catch {
+    // Fall back to decoded slug title
+  }
+
+  return {
+    title: query || "Watch Video",
+    description: "Watch videos in HD with StreamVault.",
+  };
+}
+
 export default async function WatchPage({ params }) {
-  const slug = params?.slug || "";
-  const query = decodeURIComponent(slug);
+  const { slug = "" } = (await params) || {};
+  const query = safeDecodeURIComponent(slug);
 
   let video = null;
+  let relatedVideos = [];
+  let dbError = false;
 
   try {
     video = await fetchVideoByQuery(query);
+    if (video) {
+      relatedVideos = await fetchRelatedVideos(video, 12).catch(() => []);
+    }
   } catch (err) {
-    console.error("Error fetching videos:", err);
+    console.error("Error fetching video:", err);
+    dbError = true;
   }
-
-
-  let videoSource = video ? Video_Uri + (video.video_url || "") : "";
-  videoSource = videoSource?videoSource.replace("downloads", "videos"):videoSource;
-  const videoSchema = video
-    ? {
-        "@context": "https://schema.org",
-        "@type": "VideoObject",
-        name: video.title || "Unknown Video",
-        description: video.description || "No description available",
-        thumbnailUrl: video.image || video.img_url || "",
-        contentUrl: `${process.env.NEXT_PUBLIC_BASE_URL || ""}/watch/${slug}`,
-      }
-    : null;
 
   if (!video) {
     return (
-      <div className="flex items-center justify-center min-h-screen text-gray-400">
-        <p>Video not found</p>
+      <div className="mx-auto flex min-h-[65vh] max-w-lg flex-col items-center justify-center px-4 text-center">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/[0.05] text-gray-400">
+          <FiFilm size={30} />
+        </div>
+        <h1 className="text-2xl font-bold text-white">
+          {dbError ? "Unable to load video" : "Video not found"}
+        </h1>
+        <p className="mt-2 text-sm text-gray-400">
+          {dbError
+            ? "Could not connect to the database. Please try again in a moment."
+            : `We couldn't find a video matching "${query}".`}
+        </p>
+        <Link
+          href="/"
+          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-pink-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white hover:from-pink-500 hover:to-rose-400 transition"
+        >
+          <FiHome size={16} />
+          Back to Home
+        </Link>
       </div>
     );
   }
 
+  const videoSource = resolveVideoUrl(video.video_url, {
+    replaceDownloads: true,
+  });
+  const posterSource = resolvePosterUrl(video.image || video.img_url);
+
+  const videoSchema = {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: video.title || "Untitled Video",
+    description: video.description || video.title || "Watch video",
+    thumbnailUrl: posterSource,
+    contentUrl: `${process.env.NEXT_PUBLIC_BASE_URL || ""}/watch/${encodeURIComponent(
+      video.title || slug
+    )}`,
+  };
+
   return (
     <>
-      <Head>
-        <title>{video.title || "Watch Video"}</title>
-        <meta
-          name="description"
-          content={video.description || "Enjoy watching videos"}
-        />
-        {videoSchema && (
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(videoSchema) }}
-          />
-        )}
-      </Head>
-
-      <div className="flex flex-col items-center min-h-screen bg-gray-900 text-white p-6">
-        <div className="bg-gray-800 border border-pink-500 shadow-lg rounded-lg p-4 mb-4 text-center">
-          <p className="text-pink-400 font-bold">Watch HD:</p>
-          <span className="text-gray-300">{query}</span>
-        </div>
-
-        <div className="w-full max-w-3xl flex flex-col items-center bg-gray-800 p-4 rounded-lg shadow-md">
-          <div className="flex flex-col w-full">
-            <VideoPlayer publicId={videoSource} poster={video.image || video.img_url || ""} />
-            <div className="mt-4 p-4 bg-gray-700 rounded-lg">
-              <p className="text-lg font-bold">{video.title || "Untitled"}</p>
-              <p className="text-gray-400">Duration: {video.duration || "Unknown"}</p>
-            </div>
-
-            <div className="mt-4">
-              <span className="font-semibold">Tags: </span>
-              {video.tags?.length > 0
-                ? video.tags.map((tag, i) => (
-                    <span key={i} className="text-green-400">
-                    {tag}
-                    {i !== video.tags.length - 1 && ", "}
-                    </span>
-                  ))
-                : <span className="text-gray-500">No tags</span>}
-            </div>
-
-            <div className="mt-6">
-              <Link
-                href={`/download/${video.id || ""}`}
-                className="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition"
-              >
-                Download Full Video HD
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(videoSchema) }}
+      />
+      <WatchExperience
+        video={video}
+        videoSource={videoSource}
+        posterSource={posterSource}
+        relatedVideos={relatedVideos}
+      />
     </>
   );
 }

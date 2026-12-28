@@ -1,26 +1,48 @@
-export async function GET(req) {
-    const { searchParams } = new URL(req.url);
-    const query = searchParams.toString(); // Get all query parameters as a string
-  // console.log("query : ",query)
-    const externalUrl = `https://www.stream.xxxvideoss.site/api/stream/search?${query}`;
-    // console.log("externalUrl : ",externalUrl)
-  // const externalUrl = `http://localhost:3000/api/stream/search?${query}`;
+import { findVideos } from "@/app/api/video/fetchVideos.js";
+import { STREAM_API_URI } from "@/lib/media.js";
 
-    try {
-      const response = await fetch(externalUrl);
+export async function GET(req) {
+  const { searchParams } = new URL(req.url);
+  const queryString = searchParams.toString();
+  const q = searchParams.get("q") || searchParams.get("query") || "";
+  const externalUrl = `${STREAM_API_URI}/api/stream/search?${queryString}`;
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const response = await fetch(externalUrl, {
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    clearTimeout(timeout);
+
+    if (response.ok) {
       const data = await response.json();
-      console.log("Data from external API:", data);
-      return new Response(JSON.stringify(data), {
+      return Response.json(data, {
         headers: {
-          "Content-Type": "application/json",
-          "Access-Control-Allow-Origin": "*", // Allow frontend to access it
+          "Cache-Control": "no-store",
         },
       });
-    } catch (error) {
-      return new Response(JSON.stringify({ error: "Failed to fetch data" }), {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
+    }
+  } catch {
+    // Fall through to DB search
+  }
+
+  if (q.trim()) {
+    try {
+      const results = await findVideos(q);
+      return Response.json(results, {
+        headers: {
+          "Cache-Control": "no-store",
+        },
       });
+    } catch {
+      // Fall through to error response
     }
   }
-  
+
+  return Response.json(
+    { error: "Failed to fetch search results" },
+    { status: 502 }
+  );
+}

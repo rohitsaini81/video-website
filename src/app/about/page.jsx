@@ -1,49 +1,118 @@
-const About = () => {
-    return (
-      <div className="flex flex-col items-center min-h-screen bg-gray-900 text-white p-6">
-        <div className="w-full max-w-3xl bg-gray-800 p-6 rounded-lg shadow-lg text-center">
-          <h1 className="text-3xl font-bold text-pink-400">About</h1>
-          <div className="mt-4 text-gray-300">
-            This is the about page. This is Official Porn-Hub website. We upload Daily fresh content.
+import Link from "next/link";
+import {
+  FiPlay,
+  FiMonitor,
+  FiZap,
+  FiBookmark,
+  FiSearch,
+  FiShield,
+  FiMail,
+} from "react-icons/fi";
 
-            <br />
-            <br />
-            <strong>Features:</strong>
-            <ul className="list-disc list-inside text-left">
-              <li>Daily fresh content</li>
-              <li>High-quality videos</li>
-              <li>User-friendly interface</li>
-              <li>Search and filter options</li>
-              <li>Bookmark your favorite videos</li>
-              <li>Share videos with friends</li>
-              <li>Comment and rate videos</li>
-              <li>Responsive design for mobile and desktop</li>
-              <li>Regular updates with new content</li>
-              <li>Safe and secure browsing experience</li>
-              <li>Privacy-focused features</li>
-              <li>Community-driven content</li>
-              <li>Support for content creators</li>
-              <li>Notifications for new uploads</li>
-              <li>Watch history and recommendations</li>
-              <li>Multi-language support</li>
-              <li>Dark mode for comfortable viewing</li>
-            </ul>
-            <br />
-            <strong>Disclaimer:</strong>
-            <p className="text-gray-400">
-              This website is for educational and entertainment purposes only. All content is provided by third-party sources. We do not host or upload any videos. By using this site, you agree to our terms of service and privacy policy.
-              <br />
-              <br />
-              <strong>Contact:</strong>
-              <h1>Email : jw2055422@gmail.com</h1>
-          </p>
+export const metadata = {
+  title: "About",
+  description: "Learn more about StreamVault, features, and disclaimer.",
+};
 
-</div>
+const FEATURES = [
+  {
+    icon: FiPlay,
+    title: "Enhanced Video Player",
+    desc: "Custom HTML5 & HLS player with playback speed, quality selection, Picture-in-Picture, theater mode, loop, and smooth scrubbing.",
+  },
+  {
+    icon: FiZap,
+    title: "Keyboard & Touch Gestures",
+    desc: "Use Space/K, J/L, arrows, M, F, T, P, and double-tap on mobile to seek quickly without touching menus.",
+  },
+  {
+    icon: FiBookmark,
+    title: "Bookmarks & Resume",
+    desc: "Save favorite videos and automatically pick up right where you left off using local browser storage.",
+  },
+  {
+    icon: FiMonitor,
+    title: "Responsive Design",
+    desc: "Built to look sharp and feel fast across phones, tablets, laptops, and large widescreen monitors.",
+  },
+  {
+    icon: FiSearch,
+    title: "Fast Search & Categories",
+    desc: "Search titles, descriptions, and tags, or filter and sort the video grid directly on the home feed.",
+  },
+  {
+    icon: FiShield,
+    title: "Privacy-First Local Library",
+    desc: "Watch history, player preferences, and saved videos remain stored privately on your own device.",
+  },
+];
 
+export default function About() {
+  return (
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#191224] via-[#12121b] to-[#1a0f1a] p-6 sm:p-10 text-center">
+        <h1 className="text-3xl sm:text-4xl font-bold text-white">
+          About <span className="text-pink-500">StreamVault</span>
+        </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-sm sm:text-base text-gray-300 leading-relaxed">
+          StreamVault is a fast, responsive web video streaming interface focused on smooth playback, clean visual hierarchy, and a thoughtful viewer experience on every device.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-semibold text-white">Key Features</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {FEATURES.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="rounded-2xl border border-white/[0.08] bg-[#12121a] p-5 transition hover:border-pink-500/30"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-500/15 text-pink-400">
+                  <Icon size={20} />
+                </div>
+                <h3 className="mt-3 text-base font-semibold text-white">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 text-sm text-gray-400 leading-relaxed">
+                  {item.desc}
+                </p>
+              </div>
+            );
+          })}
         </div>
-      </div>
-    );
-  };
-  
-  export default About;
-  
+      </section>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#12121a] p-6">
+          <h2 className="text-lg font-semibold text-white">Disclaimer</h2>
+          <p className="mt-2 text-sm text-gray-400 leading-relaxed">
+            All content displayed on this website is provided by third-party sources. By using this site, you agree to our terms of service and privacy policy.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-white/[0.08] bg-[#12121a] p-6">
+          <h2 className="text-lg font-semibold text-white">Contact</h2>
+          <p className="mt-2 flex items-center gap-2 text-sm text-gray-300">
+            <FiMail size={16} className="text-pink-400 shrink-0" />
+            <a
+              href="mailto:jw2055422@gmail.com"
+              className="hover:text-pink-400 transition"
+            >
+              jw2055422@gmail.com
+            </a>
+          </p>
+          <div className="mt-4">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 rounded-xl bg-pink-600 px-4 py-2 text-sm font-semibold text-white hover:bg-pink-500 transition"
+            >
+              Browse Videos
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
