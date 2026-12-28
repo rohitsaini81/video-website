@@ -12,7 +12,7 @@ export default async function HomePage() {
     // const response = await fetch(uri, { cache: "no-store" });
     console.log("Response:");
 
-    videos=data.length>0?data:null;
+    videos = data;
     // Filter videos with valid images
     videos = videos.filter(
       (video) => video.image !== "false" && video.image !== false
